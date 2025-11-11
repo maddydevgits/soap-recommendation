@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Skin Care Soap Recommendation</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen">
+    <div class="container mx-auto px-4 py-8">
+        <div class="max-w-4xl mx-auto">
+            <!-- Header -->
+            <div class="text-center mb-8">
+                <h1 class="text-4xl font-bold text-gray-800 mb-2">Skin Care Soap Recommendation</h1>
+                <p class="text-gray-600">Get personalized soap recommendations based on your skin health metrics</p>
+            </div>
+
+            <!-- Main Card -->
+            <div class="bg-white rounded-lg shadow-xl p-6 mb-6">
+                <!-- Data Display Section -->
+                <div class="mb-6">
+                    <h2 class="text-2xl font-semibold text-gray-800 mb-4">Current Skin Metrics</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                        <!-- pH Value Card -->
+                        <div class="bg-blue-50 rounded-lg p-4 border border-blue-200">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm text-gray-600 mb-1">pH Level</p>
+                                    <p class="text-3xl font-bold text-blue-700" id="pH-value">
+                                        <span class="text-gray-400">--</span>
+                                    </p>
+                                </div>
+                                <div class="text-4xl">🧪</div>
+                            </div>
+                        </div>
+
+                        <!-- Skin Moisture Card -->
+                        <div class="bg-green-50 rounded-lg p-4 border border-green-200">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm text-gray-600 mb-1">Skin Moisture</p>
+                                    <p class="text-3xl font-bold text-green-700" id="moisture-value">
+                                        <span class="text-gray-400">--</span>
+                                    </p>
+                                </div>
+                                <div class="text-4xl">💧</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Last Updated -->
+                    <p class="text-sm text-gray-500 text-center" id="last-updated">
+                        Last updated: <span class="font-medium">Never</span>
+                    </p>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="flex flex-col sm:flex-row gap-4 mb-6">
+                    <button 
+                        onclick="fetchData()" 
+                        class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-6 rounded-lg transition duration-200 shadow-md hover:shadow-lg"
+                    >
+                        🔄 Refresh Data
+                    </button>
+                    <button 
+                        onclick="getRecommendation()" 
+                        class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 px-6 rounded-lg transition duration-200 shadow-md hover:shadow-lg"
+                    >
+                        💡 Get Soap Recommendation
+                    </button>
+                </div>
+
+                <!-- Recommendation Section -->
+                <div id="recommendation-section" class="hidden">
+                    <div class="border-t pt-6">
+                        <h2 class="text-2xl font-semibold text-gray-800 mb-4">✨ Soap Recommendation</h2>
+                        <div class="bg-indigo-50 rounded-lg p-4 border border-indigo-200">
+                            <div id="recommendation-content" class="text-gray-700 whitespace-pre-line">
+                                <!-- Recommendation will appear here -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Loading Indicator -->
+                <div id="loading" class="hidden text-center py-4">
+                    <div class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600"></div>
+                    <p class="mt-2 text-gray-600">Loading...</p>
+                </div>
+
+                <!-- Error Message -->
+                <div id="error-message" class="hidden bg-red-50 border border-red-200 rounded-lg p-4 mb-4">
+                    <p class="text-red-700 font-medium" id="error-text"></p>
+                </div>
+            </div>
+
+            <!-- Info Card -->
+            <div class="bg-white rounded-lg shadow-lg p-6">
+                <h3 class="text-xl font-semibold text-gray-800 mb-3">ℹ️ How it works</h3>
+                <ul class="space-y-2 text-gray-600">
+                    <li class="flex items-start">
+                        <span class="mr-2">1.</span>
+                        <span>Click "Refresh Data" to fetch the latest pH and skin moisture values from ThingSpeak</span>
+                    </li>
+                    <li class="flex items-start">
+                        <span class="mr-2">2.</span>
+                        <span>Click "Get Soap Recommendation" to receive AI-powered soap recommendations based on your skin metrics</span>
+                    </li>
+                    <li class="flex items-start">
+                        <span class="mr-2">3.</span>
+                        <span>The recommendation considers your skin's pH balance and moisture levels to suggest the best soap types</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Fetch data from ThingSpeak
+        async function fetchData() {
+            const loadingEl = document.getElementById('loading');
+            const errorEl = document.getElementById('error-message');
+            const errorText = document.getElementById('error-text');
+            
+            loadingEl.classList.remove('hidden');
+            errorEl.classList.add('hidden');
+            
+            try {
+                const response = await fetch('/api/data');
+                const data = await response.json();
+                
+                if (data.success) {
+                    document.getElementById('pH-value').innerHTML = data.pH !== null ? data.pH.toFixed(2) : '<span class="text-gray-400">N/A</span>';
+                    document.getElementById('moisture-value').innerHTML = data.skin_moisture !== null ? data.skin_moisture.toFixed(2) : '<span class="text-gray-400">N/A</span>';
+                    
+                    if (data.timestamp) {
+                        const date = new Date(data.timestamp);
+                        document.getElementById('last-updated').innerHTML = `Last updated: <span class="font-medium">${date.toLocaleString()}</span>`;
+                    }
+                } else {
+                    errorText.textContent = data.error || 'Failed to fetch data';
+                    errorEl.classList.remove('hidden');
+                }
+            } catch (error) {
+                errorText.textContent = 'Error connecting to server: ' + error.message;
+                errorEl.classList.remove('hidden');
+            } finally {
+                loadingEl.classList.add('hidden');
+            }
+        }
+
+        // Get soap recommendation
+        async function getRecommendation() {
+            const loadingEl = document.getElementById('loading');
+            const errorEl = document.getElementById('error-message');
+            const errorText = document.getElementById('error-text');
+            const recommendationSection = document.getElementById('recommendation-section');
+            const recommendationContent = document.getElementById('recommendation-content');
+            
+            loadingEl.classList.remove('hidden');
+            errorEl.classList.add('hidden');
+            recommendationSection.classList.add('hidden');
+            
+            try {
+                const response = await fetch('/api/recommendation', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        pH: parseFloat(document.getElementById('pH-value').textContent) || null,
+                        skin_moisture: parseFloat(document.getElementById('moisture-value').textContent) || null
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    recommendationContent.textContent = data.recommendation;
+                    recommendationSection.classList.remove('hidden');
+                    
+                    // Update displayed values if they were fetched
+                    if (data.pH !== null && data.pH !== undefined) {
+                        document.getElementById('pH-value').innerHTML = data.pH.toFixed(2);
+                    }
+                    if (data.skin_moisture !== null && data.skin_moisture !== undefined) {
+                        document.getElementById('moisture-value').innerHTML = data.skin_moisture.toFixed(2);
+                    }
+                } else {
+                    errorText.textContent = data.error || 'Failed to get recommendation';
+                    errorEl.classList.remove('hidden');
+                }
+            } catch (error) {
+                errorText.textContent = 'Error getting recommendation: ' + error.message;
+                errorEl.classList.remove('hidden');
+            } finally {
+                loadingEl.classList.add('hidden');
+            }
+        }
+
+        // Auto-fetch data on page load
+        window.addEventListener('load', () => {
+            fetchData();
+        });
+    </script>
+</body>
+</html>
+
